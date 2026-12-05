@@ -1,0 +1,53 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { ArrowLeft } from 'lucide-react'
+import { requireAuth } from '@/lib/auth'
+import { getReviewById } from '@/lib/data/reviews'
+import { getCommentsByTarget } from '@/lib/data/comments'
+import ReviewCard from '@/components/review/ReviewCard'
+import CommentThread from '@/components/comment/CommentThread'
+
+export const metadata: Metadata = {
+  title: 'Review',
+}
+
+export default async function ReviewDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const session = await requireAuth()
+  const { id } = await params
+
+  const [review, comments] = await Promise.all([
+    getReviewById(id, session.userId),
+    getCommentsByTarget(id, 'review', session.userId),
+  ])
+
+  if (!review) notFound()
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-8">
+      <Link
+        href={`/${review.tmdbType}/${review.tmdbId}`}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground-secondary transition-colors hover:text-foreground"
+      >
+        <ArrowLeft size={14} /> Back to {review.tmdbTitle}
+      </Link>
+
+      <ReviewCard review={review} />
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-foreground-secondary">
+          Discussion
+        </h2>
+        <CommentThread
+          targetId={review._id}
+          targetType="review"
+          initialComments={comments}
+        />
+      </section>
+    </div>
+  )
+}
