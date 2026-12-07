@@ -1,29 +1,45 @@
 import mongoose from 'mongoose'
 
-/**
- * Connect to MongoDB using Mongoose (adapted from Wanderly's `lib/db.ts`).
- * Skips reconnecting if Mongoose already has an active connection.
- */
-export async function connectDB() {
+interface MongooseCache {
+  conn: typeof mongoose | null
+  promise: Promise<typeof mongoose> | null
+}
+
+declare global {
+  var mongoose: MongooseCache | undefined
+}
+
+const cached: MongooseCache = global.mongoose ?? { conn: null, promise: null }
+global.mongoose = cached
+
+export async function connectDB(): Promise<typeof mongoose> {
   // MANUAL SETUP: Paste your MongoDB Atlas connection string into MONGODB_URI in .env.local
   const MONGODB_URI = process.env.MONGODB_URI
 
   if (!MONGODB_URI) {
-    console.error('MONGODB_URI not found')
-    throw new Error('MONGODB_URI is not defined. Add it to .env.local.')
+    throw new Error('Please define the MONGODB_URI environment variable inside .env.local')
   }
 
-  if (mongoose.connection.readyState >= 1) {
-    return
+  if (cached.conn) {
+    return cached.conn
+  }
+
+  if (!cached.promise) {
+    cached.promise = mongoose
+      .connect(MONGODB_URI, {
+        dbName: process.env.MONGODB_DB || 'nerdify',
+        bufferCommands: false,
+        serverSelectionTimeoutMS: 10000,
+      })
+      .then((m) => m)
   }
 
   try {
-    await mongoose.connect(MONGODB_URI, {
-      dbName: process.env.MONGODB_DB || 'nerdify',
-    })
-    console.log('Connection to DB successful')
+    cached.conn = await cached.promise
   } catch (error) {
-    console.error('Error while connecting to DB:', error)
+    cached.promise = null
     throw error
   }
+
+  return cached.conn
 }
