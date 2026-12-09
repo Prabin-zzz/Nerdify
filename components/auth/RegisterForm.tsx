@@ -60,7 +60,7 @@ export default function RegisterForm() {
         return setError(firstDetail || data.error || 'Registration failed')
       }
 
-      router.push('/feed')
+      router.replace('/feed')
       router.refresh()
     } catch {
       setError('An unexpected error occurred. Please try again.')
@@ -70,7 +70,7 @@ export default function RegisterForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form method="POST" onSubmit={handleSubmit} className="space-y-4" noValidate>
       {error && (
         <div
           role="alert"

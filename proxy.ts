@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { decrypt, SESSION_COOKIE_NAME } from '@/lib/session'
 
 /** Routes that unauthenticated users are allowed to access. */
-const PUBLIC_ROUTES = ['/login', '/register']
+const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

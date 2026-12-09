@@ -19,7 +19,7 @@ export async function createSession(userId: string): Promise<void> {
 
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: process.env.NODE_ENV === 'production' && Boolean(process.env.VERCEL),
     expires: expiresAt,
     sameSite: 'lax',
     path: '/',
@@ -44,7 +44,7 @@ export async function updateSession(): Promise<void> {
 
   cookieStore.set(SESSION_COOKIE_NAME, refreshed, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: process.env.NODE_ENV === 'production' && Boolean(process.env.VERCEL),
     expires: expiresAt,
     sameSite: 'lax',
     path: '/',

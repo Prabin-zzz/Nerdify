@@ -37,7 +37,7 @@ export default function LoginForm() {
         return setError(data.error || 'Login failed. Please check your credentials.')
       }
 
-      router.push('/feed')
+      router.replace('/feed')
       router.refresh()
     } catch {
       setError('An unexpected error occurred. Please try again.')
@@ -47,7 +47,7 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form method="POST" onSubmit={handleSubmit} className="space-y-4" noValidate>
       {error && (
         <div
           role="alert"
@@ -58,26 +58,36 @@ export default function LoginForm() {
       )}
 
       <Input
-        label="Email"
+        label="Email or username"
         name="email"
-        type="email"
-        autoComplete="email"
-        placeholder="you@example.com"
+        type="text"
+        autoComplete="username"
+        placeholder="you@example.com or username"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
       />
 
-      <Input
-        label="Password"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        placeholder="••••••••"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-      />
+      <div className="space-y-1.5">
+        <Input
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          placeholder="••••••••"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <div className="flex justify-end">
+          <Link
+            href="/forgot-password"
+            className="text-xs text-accent underline-offset-4 transition-colors hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+      </div>
 
       <Button type="submit" disabled={loading} className="w-full" size="lg">
         {loading ? 'Signing in…' : 'Sign in'}
