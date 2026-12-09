@@ -1,11 +1,13 @@
 import 'server-only'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { encrypt, decrypt, SESSION_COOKIE_NAME, SESSION_DURATION_MS } from '@/lib/session'
 import type { SessionPayload } from '@/types/user'
 
-/** Read and verify the current session from the request cookie. */
+/** Read and verify the current session from the request cookie at request time. */
 export async function getSession(): Promise<SessionPayload | null> {
+  await connection()
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value
   return decrypt(token)

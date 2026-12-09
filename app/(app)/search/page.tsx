@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Search as SearchIcon } from 'lucide-react'
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   title: 'Discover',
 }
 
-export default async function SearchPage({
+async function SearchResults({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>
@@ -35,16 +36,7 @@ export default async function SearchPage({
       ])
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:py-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Discover
-        </h1>
-        <p className="text-xs text-foreground-muted">
-          Find movies, TV shows, and fellow enthusiasts
-        </p>
-      </div>
-
+    <>
       {/* Search Form */}
       <form action="/search" method="GET" className="flex gap-2">
         <div className="relative flex-1">
@@ -139,6 +131,43 @@ export default async function SearchPage({
           )}
         </section>
       )}
+    </>
+  )
+}
+
+export default function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>
+}) {
+  return (
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:py-8">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          Discover
+        </h1>
+        <p className="text-xs text-foreground-muted">
+          Find movies, TV shows, and fellow enthusiasts
+        </p>
+      </div>
+
+      <Suspense
+        fallback={
+          <div className="space-y-6">
+            <div className="h-11 animate-pulse rounded-xl border border-border bg-surface" />
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-6">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="aspect-[2/3] animate-pulse rounded-2xl border border-border bg-surface"
+                />
+              ))}
+            </div>
+          </div>
+        }
+      >
+        <SearchResults searchParams={searchParams} />
+      </Suspense>
     </div>
   )
 }

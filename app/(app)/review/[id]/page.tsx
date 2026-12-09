@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -12,13 +13,8 @@ export const metadata: Metadata = {
   title: 'Review',
 }
 
-export default async function ReviewDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+async function ReviewDetailContent({ id }: { id: string }) {
   const session = await requireAuth()
-  const { id } = await params
 
   const [review, comments] = await Promise.all([
     getReviewById(id, session.userId),
@@ -28,7 +24,7 @@ export default async function ReviewDetailPage({
   if (!review) notFound()
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-8">
+    <>
       <Link
         href={`/${review.tmdbType}/${review.tmdbId}`}
         className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground-secondary transition-colors hover:text-foreground"
@@ -48,6 +44,29 @@ export default async function ReviewDetailPage({
           initialComments={comments}
         />
       </section>
+    </>
+  )
+}
+
+export default async function ReviewDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-8">
+      <Suspense
+        fallback={
+          <div className="space-y-4">
+            <div className="h-44 animate-pulse rounded-2xl border border-border bg-surface" />
+            <div className="h-32 animate-pulse rounded-2xl border border-border bg-surface" />
+          </div>
+        }
+      >
+        <ReviewDetailContent id={id} />
+      </Suspense>
     </div>
   )
 }

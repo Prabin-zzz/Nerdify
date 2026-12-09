@@ -30,6 +30,7 @@ export async function connectDB(): Promise<typeof mongoose> {
         dbName: process.env.MONGODB_DB || 'nerdify',
         bufferCommands: false,
         serverSelectionTimeoutMS: 10000,
+        family: 4,
       })
       .then((m) => m)
   }

@@ -1,4 +1,5 @@
 import 'server-only'
+import { cacheLife } from 'next/cache'
 import type { TmdbCastMember, TmdbMediaDetail, TmdbMediaSummary } from '@/types/tmdb'
 
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3'
@@ -30,24 +31,39 @@ async function tmdbFetch<T>(endpoint: string, params: Record<string, string> = {
     url.searchParams.set(key, value)
   }
 
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-  }
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
-  } else if (apiKey) {
-    url.searchParams.set('api_key', apiKey)
-  }
-
   try {
-    const res = await fetch(url.toString(), {
-      headers,
-      next: { revalidate: 3600 },
-    })
-    if (!res.ok) return null
-    return (await res.json()) as T
-  } catch {
+    if (token) {
+      const res = await fetch(url.toString(), {
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        signal: AbortSignal.timeout(8000),
+      })
+      if (res.ok) {
+        return (await res.json()) as T
+      }
+      console.error(`[TMDB] ${endpoint} failed with Bearer token: HTTP ${res.status}`)
+      if (res.status !== 401 || !apiKey) {
+        return null
+      }
+    }
+
+    if (apiKey) {
+      url.searchParams.set('api_key', apiKey)
+      const res = await fetch(url.toString(), {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(8000),
+      })
+      if (res.ok) {
+        return (await res.json()) as T
+      }
+      console.error(`[TMDB] ${endpoint} failed with API key: HTTP ${res.status}`)
+    }
+
+    return null
+  } catch (err) {
+    console.error(`[TMDB] ${endpoint} request error:`, err)
     return null
   }
 }
@@ -83,6 +99,9 @@ function mapSummary(item: RawSearchResult, fallbackType?: 'movie' | 'tv'): TmdbM
 }
 
 export async function searchTmdbMulti(query: string): Promise<TmdbMediaSummary[]> {
+  'use cache'
+  cacheLife('hours')
+
   const trimmed = query.trim()
   if (!trimmed) return []
 
@@ -102,6 +121,9 @@ export async function searchTmdbMulti(query: string): Promise<TmdbMediaSummary[]
 }
 
 export async function getTmdbTrending(): Promise<TmdbMediaSummary[]> {
+  'use cache'
+  cacheLife('hours')
+
   const data = await tmdbFetch<{ results?: RawSearchResult[] }>('/trending/all/week', {
     language: 'en-US',
   })
@@ -145,6 +167,9 @@ export async function getTmdbDetails(
   mediaType: 'movie' | 'tv',
   tmdbId: number
 ): Promise<TmdbMediaDetail | null> {
+  'use cache'
+  cacheLife('hours')
+
   const data = await tmdbFetch<RawDetailResponse>(`/${mediaType}/${tmdbId}`, {
     append_to_response: 'credits',
     language: 'en-US',

@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -13,21 +14,64 @@ export const metadata: Metadata = {
   title: 'Movie Details',
 }
 
+async function MovieCommunityScore({ tmdbId }: { tmdbId: number }) {
+  const stats = await getCommunityRatingStats(tmdbId, 'movie')
+
+  return (
+    <div className="rounded-xl border border-border bg-surface-elevated/70 p-3.5">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-foreground-muted">
+        Nerdify Community Score
+      </p>
+      {stats.averageRating !== null ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <RatingScale value={Math.round(stats.averageRating)} readonly />
+          <span className="text-xs text-foreground-secondary">
+            {stats.averageRating}/10 average from {stats.totalReviews}{' '}
+            {stats.totalReviews === 1 ? 'review' : 'reviews'}
+          </span>
+        </div>
+      ) : (
+        <p className="text-xs text-foreground-secondary">
+          No community ratings yet — be the first to rate it below.
+        </p>
+      )}
+    </div>
+  )
+}
+
+async function MovieReviewsStream({
+  tmdbId,
+  tmdbTitle,
+  tmdbPosterPath,
+}: {
+  tmdbId: number
+  tmdbTitle: string
+  tmdbPosterPath: string | null
+}) {
+  const session = await requireAuth()
+  const reviews = await getReviewsByTmdb(tmdbId, 'movie', session.userId)
+
+  return (
+    <MediaReviewsSection
+      tmdbId={tmdbId}
+      tmdbType="movie"
+      tmdbTitle={tmdbTitle}
+      tmdbPosterPath={tmdbPosterPath}
+      initialReviews={reviews}
+    />
+  )
+}
+
 export default async function MovieDetailPage({
   params,
 }: {
   params: Promise<{ tmdbId: string }>
 }) {
-  const session = await requireAuth()
   const { tmdbId } = await params
   const id = Number(tmdbId)
   if (!Number.isInteger(id) || id <= 0) notFound()
 
-  const [details, stats, reviews] = await Promise.all([
-    getTmdbDetails('movie', id),
-    getCommunityRatingStats(id, 'movie'),
-    getReviewsByTmdb(id, 'movie', session.userId),
-  ])
+  const details = await getTmdbDetails('movie', id)
 
   if (!details) {
     return (
@@ -128,24 +172,13 @@ export default async function MovieDetailPage({
             </div>
 
             {/* Nerdify Community Rating (never TMDB rating) */}
-            <div className="rounded-xl border border-border bg-surface-elevated/70 p-3.5">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-foreground-muted">
-                Nerdify Community Score
-              </p>
-              {stats.averageRating !== null ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <RatingScale value={Math.round(stats.averageRating)} readonly />
-                  <span className="text-xs text-foreground-secondary">
-                    {stats.averageRating}/10 average from {stats.totalReviews}{' '}
-                    {stats.totalReviews === 1 ? 'review' : 'reviews'}
-                  </span>
-                </div>
-              ) : (
-                <p className="text-xs text-foreground-secondary">
-                  No community ratings yet — be the first to rate it below.
-                </p>
-              )}
-            </div>
+            <Suspense
+              fallback={
+                <div className="h-16 animate-pulse rounded-xl border border-border bg-surface-elevated/70" />
+              }
+            >
+              <MovieCommunityScore tmdbId={details.id} />
+            </Suspense>
 
             {details.overview && (
               <p className="text-sm leading-relaxed text-foreground-secondary">
@@ -198,13 +231,17 @@ export default async function MovieDetailPage({
       )}
 
       {/* Community Reviews */}
-      <MediaReviewsSection
-        tmdbId={details.id}
-        tmdbType="movie"
-        tmdbTitle={details.title}
-        tmdbPosterPath={details.posterPath}
-        initialReviews={reviews}
-      />
+      <Suspense
+        fallback={
+          <div className="h-44 animate-pulse rounded-2xl border border-border bg-surface" />
+        }
+      >
+        <MovieReviewsStream
+          tmdbId={details.id}
+          tmdbTitle={details.title}
+          tmdbPosterPath={details.posterPath}
+        />
+      </Suspense>
     </div>
   )
 }

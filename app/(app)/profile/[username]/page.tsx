@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
@@ -12,14 +13,8 @@ export const metadata: Metadata = {
   title: 'Profile',
 }
 
-export default async function ProfilePage({
-  params,
-}: {
-  params: Promise<{ username: string }>
-}) {
+async function ProfileContent({ username }: { username: string }) {
   const session = await requireAuth()
-  const { username } = await params
-
   const profile = await getUserByUsername(username)
   if (!profile) notFound()
 
@@ -36,7 +31,7 @@ export default async function ProfilePage({
   )
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-8">
+    <>
       <ProfileHeader
         profile={profile}
         isOwnProfile={isOwnProfile}
@@ -59,6 +54,29 @@ export default async function ProfilePage({
           }
         />
       </section>
+    </>
+  )
+}
+
+export default async function ProfilePage({
+  params,
+}: {
+  params: Promise<{ username: string }>
+}) {
+  const { username } = await params
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-8">
+      <Suspense
+        fallback={
+          <div className="space-y-6">
+            <div className="h-44 animate-pulse rounded-2xl border border-border bg-surface" />
+            <div className="h-44 animate-pulse rounded-2xl border border-border bg-surface" />
+          </div>
+        }
+      >
+        <ProfileContent username={username} />
+      </Suspense>
     </div>
   )
 }

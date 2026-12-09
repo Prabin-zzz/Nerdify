@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="doomBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#191F1C" />
+      <stop offset="100%" stop-color="#080B09" />
+    </linearGradient>
+    <linearGradient id="doomEmerald" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#65D68A" />
+      <stop offset="55%" stop-color="#176B45" />
+      <stop offset="100%" stop-color="#123D2B" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#doomBg)" stroke="#303B34" stroke-width="2.5" />
+  <path
+    d="M19 46V18h5.5l14.5 18.5V18H45v28h-5.5L25 27.5V46H19Z"
+    fill="url(#doomEmerald)"
+  />
+  <circle cx="48" cy="16" r="2.5" fill="#65D68A" />
+</svg>

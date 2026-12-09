@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Logo from '@/components/ui/Logo'
 
 export const metadata: Metadata = {
   title: 'Sign in',
@@ -11,10 +12,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="w-full max-w-md">
         {/* Brand mark */}
         <div className="mb-8 text-center">
-          <span className="text-3xl font-bold tracking-tight text-foreground drop-shadow-[0_0_18px_rgba(101,214,138,0.18)]">
-            Nerdify
-          </span>
-          <p className="mt-1 text-sm text-foreground-secondary">
+          <Logo size="lg" className="justify-center" />
+          <p className="mt-2 text-sm text-foreground-secondary">
             Your honest film community
           </p>
         </div>

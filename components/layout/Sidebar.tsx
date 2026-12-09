@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Home, Compass, Search, Bell, LogOut, Film } from 'lucide-react'
+import { Home, Compass, Search, Bell, LogOut } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useNotifications } from '@/context/NotificationContext'
 import Avatar from '@/components/ui/Avatar'
+import Logo from '@/components/ui/Logo'
 import { cn } from '@/utils/cn'
 
 const navItems = [
@@ -32,14 +33,9 @@ export default function Sidebar() {
       {/* Logo */}
       <Link
         href="/feed"
-        className="flex items-center gap-2.5 border-b border-border px-6 py-5 transition-opacity hover:opacity-90"
+        className="flex items-center border-b border-border px-6 py-5 transition-opacity hover:opacity-90"
       >
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/50 bg-deep-emerald text-accent shadow-[0_0_12px_rgba(101,214,138,0.14)]">
-          <Film size={18} />
-        </div>
-        <span className="text-lg font-bold tracking-tight text-foreground">
-          Nerdify
-        </span>
+        <Logo size="md" />
       </Link>
 
       {/* Navigation */}
