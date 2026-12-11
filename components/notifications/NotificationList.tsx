@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Heart, MessageCircle, UserPlus, CheckCheck } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
@@ -57,7 +57,11 @@ export default function NotificationList({
   initialItems: NotificationItem[]
 }) {
   const [items, setItems] = useState(initialItems)
-  const { markAllRead } = useNotifications()
+  const { setUnreadCount, markAllRead } = useNotifications()
+
+  useEffect(() => {
+    setUnreadCount(initialItems.filter((i) => !i.isRead).length)
+  }, [initialItems, setUnreadCount])
 
   const hasUnread = items.some((i) => !i.isRead)
 

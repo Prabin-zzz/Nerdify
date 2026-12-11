@@ -93,8 +93,15 @@ export async function getUnreadNotificationCount(userId: string): Promise<number
 
   await connectDB()
 
-  return Notification.countDocuments({
+  // Populate actorId so notifications from deleted users aren't counted
+  // (matches getNotificationsForUser's filter).
+  const unread = await Notification.find({
     recipientId: new mongoose.Types.ObjectId(userId),
     isRead: false,
   })
+    .select('actorId')
+    .populate('actorId', '_id')
+    .lean()
+
+  return unread.filter((n) => Boolean(n.actorId)).length
 }

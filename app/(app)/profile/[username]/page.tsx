@@ -13,7 +13,12 @@ export const metadata: Metadata = {
   title: 'Profile',
 }
 
-async function ProfileContent({ username }: { username: string }) {
+async function ProfileContent({
+  params,
+}: {
+  params: Promise<{ username: string }>
+}) {
+  const { username } = await params
   const session = await requireAuth()
   const profile = await getUserByUsername(username)
   if (!profile) notFound()
@@ -58,13 +63,11 @@ async function ProfileContent({ username }: { username: string }) {
   )
 }
 
-export default async function ProfilePage({
+export default function ProfilePage({
   params,
 }: {
   params: Promise<{ username: string }>
 }) {
-  const { username } = await params
-
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-8">
       <Suspense
@@ -75,7 +78,7 @@ export default async function ProfilePage({
           </div>
         }
       >
-        <ProfileContent username={username} />
+        <ProfileContent params={params} />
       </Suspense>
     </div>
   )

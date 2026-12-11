@@ -7,9 +7,9 @@ interface LogoProps {
 }
 
 const iconSizes = {
-  sm: 'h-7 w-7',
-  md: 'h-8 w-8',
-  lg: 'h-11 w-11',
+  sm: { className: 'h-7 w-7', px: 28 },
+  md: { className: 'h-8 w-8', px: 32 },
+  lg: { className: 'h-11 w-11', px: 44 },
 }
 
 const textSizes = {
@@ -24,15 +24,20 @@ export default function Logo({
   showText = true,
   className,
 }: LogoProps) {
+  const { className: iconClass, px } = iconSizes[size]
+
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
+      {/* Plain <img> is used instead of next/image because vector SVGs scale losslessly without image optimization. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo.svg"
         alt="Nerdify logo"
+        width={px}
+        height={px}
         className={cn(
-          'shrink-0 rounded-xl shadow-[0_0_14px_rgba(101,214,138,0.16)]',
-          iconSizes[size]
+          'shrink-0 rounded-[25%] shadow-[0_0_14px_rgba(101,214,138,0.16)]',
+          iconClass
         )}
       />
       {showText && (
