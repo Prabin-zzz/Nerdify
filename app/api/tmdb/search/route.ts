@@ -13,6 +13,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results: [], configured: isTmdbConfigured() })
   }
 
-  const results = await searchTmdbMulti(query)
-  return NextResponse.json({ results, configured: isTmdbConfigured() })
+  try {
+    const results = await searchTmdbMulti(query)
+    return NextResponse.json({ results, configured: isTmdbConfigured() })
+  } catch {
+    return NextResponse.json(
+      { error: "Couldn't reach TMDB. Try again in a moment.", results: [] },
+      { status: 502 }
+    )
+  }
 }

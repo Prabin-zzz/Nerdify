@@ -13,10 +13,14 @@ export const metadata: Metadata = {
 
 export default async function ExplorePage() {
   const session = await requireAuth()
-  const [items, trending] = await Promise.all([
+  const [items, trendingOutcome] = await Promise.all([
     getExploreFeed(session.userId),
-    getTmdbTrending(),
+    getTmdbTrending()
+      .then((data) => ({ data, error: false }))
+      .catch(() => ({ data: [], error: true })),
   ])
+  const trending = trendingOutcome.data
+  const tmdbFailed = trendingOutcome.error
 
   const tmdbReady = isTmdbConfigured()
 
@@ -59,6 +63,10 @@ export default async function ExplorePage() {
           <div className="rounded-2xl border border-border bg-surface p-5 text-xs text-foreground-muted">
             TMDB is not configured yet. Add <code className="text-foreground">TMDB_READ_ACCESS_TOKEN</code> or{' '}
             <code className="text-foreground">TMDB_API_KEY</code> to <code className="text-foreground">.env.local</code> to display trending movies and TV shows.
+          </div>
+        ) : tmdbFailed ? (
+          <div className="rounded-2xl border border-border bg-surface p-5 text-xs text-foreground-secondary">
+            Couldn&apos;t reach TMDB. Try again in a moment.
           </div>
         ) : trending.length === 0 ? (
           <div className="rounded-2xl border border-border bg-surface p-5 text-xs text-foreground-muted">

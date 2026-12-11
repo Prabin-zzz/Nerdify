@@ -17,6 +17,28 @@ export function getTmdbImageUrl(
   return `${TMDB_IMAGE_BASE}/${size}${path}`
 }
 
+async function fetchWithRetry(
+  url: string,
+  headers: Record<string, string>
+): Promise<Response> {
+  try {
+    return await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(8000),
+    })
+  } catch (firstErr) {
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    try {
+      return await fetch(url, {
+        headers,
+        signal: AbortSignal.timeout(8000),
+      })
+    } catch {
+      throw firstErr
+    }
+  }
+}
+
 async function tmdbFetch<T>(endpoint: string, params: Record<string, string> = {}): Promise<T | null> {
   // MANUAL SETUP: Add your TMDB_READ_ACCESS_TOKEN or TMDB_API_KEY to .env.local
   const token = process.env.TMDB_READ_ACCESS_TOKEN
@@ -33,17 +55,17 @@ async function tmdbFetch<T>(endpoint: string, params: Record<string, string> = {
 
   try {
     if (token) {
-      const res = await fetch(url.toString(), {
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        signal: AbortSignal.timeout(8000),
+      const res = await fetchWithRetry(url.toString(), {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
       })
       if (res.ok) {
         return (await res.json()) as T
       }
       console.error(`[TMDB] ${endpoint} failed with Bearer token: HTTP ${res.status}`)
+      if (res.status === 429 || res.status >= 500) {
+        throw new Error(`TMDB returned HTTP ${res.status}`)
+      }
       if (res.status !== 401 || !apiKey) {
         return null
       }
@@ -51,20 +73,23 @@ async function tmdbFetch<T>(endpoint: string, params: Record<string, string> = {
 
     if (apiKey) {
       url.searchParams.set('api_key', apiKey)
-      const res = await fetch(url.toString(), {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(8000),
+      const res = await fetchWithRetry(url.toString(), {
+        Accept: 'application/json',
       })
       if (res.ok) {
         return (await res.json()) as T
       }
       console.error(`[TMDB] ${endpoint} failed with API key: HTTP ${res.status}`)
+      if (res.status === 429 || res.status >= 500) {
+        throw new Error(`TMDB returned HTTP ${res.status}`)
+      }
     }
 
     return null
   } catch (err) {
     console.error(`[TMDB] ${endpoint} request error:`, err)
-    return null
+    throw err
+
   }
 }
 

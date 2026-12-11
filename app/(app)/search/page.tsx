@@ -13,6 +13,17 @@ export const metadata: Metadata = {
   title: 'Discover',
 }
 
+async function safe<T>(
+  promise: Promise<T>,
+  fallback: T
+): Promise<{ data: T; error: boolean }> {
+  try {
+    return { data: await promise, error: false }
+  } catch {
+    return { data: fallback, error: true }
+  }
+}
+
 async function SearchResults({
   searchParams,
 }: {
@@ -23,17 +34,21 @@ async function SearchResults({
   const query = q.trim()
   const tmdbReady = isTmdbConfigured()
 
-  const [mediaResults, userResults, trending] = query
+  const [mediaOutcome, userResults, trendingOutcome] = query
     ? await Promise.all([
-        searchTmdbMulti(query),
+        safe(searchTmdbMulti(query), []),
         searchUsers(query),
-        Promise.resolve([]),
+        Promise.resolve({ data: [], error: false }),
       ])
     : await Promise.all([
+        Promise.resolve({ data: [], error: false }),
         Promise.resolve([]),
-        Promise.resolve([]),
-        getTmdbTrending(),
+        safe(getTmdbTrending(), []),
       ])
+
+  const mediaResults = mediaOutcome.data
+  const trending = trendingOutcome.data
+  const tmdbFailed = mediaOutcome.error || trendingOutcome.error
 
   return (
     <>
@@ -100,6 +115,10 @@ async function SearchResults({
               <div className="rounded-2xl border border-border bg-surface p-5 text-xs text-foreground-muted">
                 TMDB API credentials are not configured in <code className="text-foreground">.env.local</code>.
               </div>
+            ) : tmdbFailed ? (
+              <div className="rounded-2xl border border-border bg-surface p-5 text-xs text-foreground-secondary">
+                Couldn&apos;t reach TMDB. Try again in a moment.
+              </div>
             ) : mediaResults.length === 0 ? (
               <p className="text-xs text-foreground-muted">
                 No movies or TV shows matched &ldquo;{query}&rdquo;.
@@ -121,6 +140,10 @@ async function SearchResults({
           {!tmdbReady ? (
             <div className="rounded-2xl border border-border bg-surface p-6 text-xs text-foreground-muted">
               Add your TMDB API key or Read Access Token to <code className="text-foreground">.env.local</code> to browse trending titles.
+            </div>
+          ) : tmdbFailed ? (
+            <div className="rounded-2xl border border-border bg-surface p-6 text-xs text-foreground-secondary">
+              Couldn&apos;t reach TMDB. Try again in a moment.
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">

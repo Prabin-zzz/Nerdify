@@ -71,7 +71,11 @@ export default async function MovieDetailPage({
   const id = Number(tmdbId)
   if (!Number.isInteger(id) || id <= 0) notFound()
 
-  const details = await getTmdbDetails('movie', id)
+  const detailsOutcome = await getTmdbDetails('movie', id)
+    .then((data) => ({ data, error: false }))
+    .catch(() => ({ data: null, error: true }))
+  const details = detailsOutcome.data
+  const tmdbFailed = detailsOutcome.error
 
   if (!details) {
     return (
@@ -84,11 +88,13 @@ export default async function MovieDetailPage({
         </Link>
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
           <p className="text-sm font-medium text-foreground">
-            {isTmdbConfigured()
-              ? 'Movie not found on TMDB.'
-              : 'TMDB is not configured yet.'}
+            {tmdbFailed
+              ? "Couldn't reach TMDB. Try again in a moment."
+              : isTmdbConfigured()
+                ? 'Movie not found on TMDB.'
+                : 'TMDB is not configured yet.'}
           </p>
-          {!isTmdbConfigured() && (
+          {!tmdbFailed && !isTmdbConfigured() && (
             <p className="mt-1 text-xs text-foreground-muted">
               Add TMDB_READ_ACCESS_TOKEN or TMDB_API_KEY to .env.local to load movie metadata.
             </p>
